@@ -1,0 +1,66 @@
+# nginx site for Elsie & Eva on argon.
+# Installed at /etc/nginx/sites-available/elsieandeva.ddns.net
+# Files are pushed here by sync-to-argon.sh running on the Raspberry Pi.
+# Certbot adds the HTTPS (443) settings and the http -> https redirect.
+
+server {
+
+	server_name elsieandeva.ddns.net;
+
+	root /var/www/elsieandeva.ddns.net;
+	index index.html;
+
+	# Let's Encrypt renewals
+	location ^~ /.well-known/acme-challenge/ {
+		allow all;
+	}
+
+	location / {
+		try_files $uri $uri/ =404;
+	}
+
+	# Always check for a newer page / photo list / timelapse
+	location = /index.html {
+		add_header Cache-Control "no-cache";
+	}
+	location = /my_lapse/photos.json {
+		add_header Cache-Control "no-store";
+	}
+	location = /my_lapse/timelapse.mp4 {
+		add_header Cache-Control "no-cache";
+	}
+
+	# Folder listing of the photos (the gallery's backup if photos.json is missing)
+	location /my_lapse/ {
+		autoindex on;
+	}
+
+	# Hide dot-files, including rsync's temporary upload folders
+	location ~ /\. {
+		deny all;
+	}
+
+    listen [::]:443 ssl; # managed by Certbot
+    listen 443 ssl; # managed by Certbot
+    ssl_certificate /etc/letsencrypt/live/elsieandeva.ddns.net/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/elsieandeva.ddns.net/privkey.pem; # managed by Certbot
+    include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
+
+}
+
+
+server {
+    if ($host = elsieandeva.ddns.net) {
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+
+
+	listen 80;
+	listen [::]:80;
+
+	server_name elsieandeva.ddns.net;
+    return 404; # managed by Certbot
+
+
+}

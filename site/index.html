@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elsie &amp; Eva</title>
+  <meta name="description" content="The purr-fectly official home of Elsie and Eva, two tuxedo kittens, and their timelapse.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=dev">
+</head>
+<body>
+
+  <!-- Reusable SVG bits -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="paw" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="42" rx="14" ry="12"/>
+      <ellipse cx="14" cy="26" rx="6" ry="8" transform="rotate(-20 14 26)"/>
+      <ellipse cx="26" cy="15" rx="6" ry="8.5"/>
+      <ellipse cx="38" cy="15" rx="6" ry="8.5"/>
+      <ellipse cx="50" cy="26" rx="6" ry="8" transform="rotate(20 50 26)"/>
+    </symbol>
+    <symbol id="yarn" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="40" fill="currentColor"/>
+      <g fill="none" stroke="rgba(0,0,0,.22)" stroke-width="3" stroke-linecap="round">
+        <path d="M18 34c20 6 46 30 56 54"/>
+        <path d="M14 52c22 2 46 18 54 36"/>
+        <path d="M30 14c10 18 36 40 58 46"/>
+        <path d="M48 10c6 18 26 34 42 36"/>
+        <path d="M20 70c14-14 40-38 60-48"/>
+      </g>
+      <path d="M86 62c10 10 2 22-10 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+  </svg>
+
+  <header class="topbar">
+    <a href="#top" class="brand">
+      <svg class="brand-paw"><use href="#paw"/></svg>
+      Elsie <span>&amp;</span> Eva
+    </a>
+    <nav>
+      <a href="#timelapse">Timelapse</a>
+      <a href="#meet">Meet the girls</a>
+      <a href="#photos">Photos</a>
+    </nav>
+  </header>
+
+  <main id="top">
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-text">
+        <p class="eyebrow">Welcome to the official home of</p>
+        <h1>
+          <span class="name elsie-name">Elsie</span>
+          <span class="amp">&amp;</span>
+          <span class="name eva-name">Eva</span>
+        </h1>
+        <p class="tagline">Two tuxedo kittens. One camera. An awful lot of napping.</p>
+        <div class="hero-actions">
+          <a href="#timelapse" class="btn btn-big">
+            <span class="btn-icon">▶</span> Watch the timelapse
+          </a>
+          <a href="#photos" class="btn btn-ghost">Browse the photos</a>
+        </div>
+      </div>
+
+      <figure class="hero-photo">
+        <div class="ears" aria-hidden="true"><i></i><i></i></div>
+        <img src="img/elsie-and-eva.jpg" alt="Elsie (left) and Eva (right), two black-and-white kittens curled up together on a pink and lilac knitted blanket" width="1600" height="1200">
+        <span class="tag tag-left">Elsie</span>
+        <span class="tag tag-right">Eva</span>
+      </figure>
+
+      <svg class="yarn yarn-1" aria-hidden="true"><use href="#yarn"/></svg>
+      <svg class="yarn yarn-2" aria-hidden="true"><use href="#yarn"/></svg>
+    </section>
+
+    <!-- TIMELAPSE -->
+    <section id="timelapse" class="panel timelapse">
+      <div class="section-head">
+        <h2>The Timelapse</h2>
+        <p>Every snap stitched together. Watch the kittens get bigger (and sleepier) in fast-forward.</p>
+      </div>
+
+      <div class="tv">
+        <div class="tv-ears" aria-hidden="true"><i></i><i></i></div>
+        <div class="tv-screen">
+          <video id="lapse" controls playsinline preload="metadata" poster="img/elsie-and-eva.jpg">
+            <source src="my_lapse/timelapse.mp4" type="video/mp4">
+            Your browser can't play this video. <a href="my_lapse/timelapse.mp4">Download it instead</a>.
+          </video>
+          <div class="video-missing" id="videoMissing" hidden>
+            <div class="sleepy">😴</div>
+            <p><strong>The timelapse is still napping.</strong><br>
+              Once <code>my_lapse/timelapse.mp4</code> exists it'll show up right here.</p>
+          </div>
+        </div>
+        <div class="tv-controls">
+          <span class="speed-label">Speed</span>
+          <div class="speeds" role="group" aria-label="Playback speed">
+            <button type="button" data-speed="0.5">½×</button>
+            <button type="button" data-speed="1" class="on">1×</button>
+            <button type="button" data-speed="2">2×</button>
+            <button type="button" data-speed="4">4×</button>
+          </div>
+          <span class="updated" id="lapseUpdated"></span>
+          <a class="btn btn-small" href="my_lapse/timelapse.mp4" download>Download</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- MEET -->
+    <section id="meet" class="panel meet">
+      <div class="section-head">
+        <h2>Meet the girls</h2>
+        <p>Easy to mix up. Impossible not to love.</p>
+      </div>
+
+      <div class="cards">
+        <article class="cat-card elsie">
+          <div class="face"><img src="img/elsie.jpg" alt="Close-up of Elsie's face, with a white stripe down her forehead" width="500" height="500" loading="lazy"></div>
+          <h3>Elsie</h3>
+          <p class="where">On the left</p>
+          <ul class="facts">
+            <li><span>Spot her by</span> the white lightning stripe on her forehead</li>
+            <li><span>Also has</span> a little white chin dot</li>
+            <li><span>Talent</span> the suspicious side-eye</li>
+          </ul>
+          <button class="boop" type="button" data-cat="Elsie">Boop Elsie</button>
+        </article>
+
+        <article class="cat-card eva">
+          <div class="face"><img src="img/eva.jpg" alt="Close-up of Eva's face, solid black with a white moustache" width="500" height="500" loading="lazy"></div>
+          <h3>Eva</h3>
+          <p class="where">On the right</p>
+          <ul class="facts">
+            <li><span>Spot her by</span> her all-black face and white moustache</li>
+            <li><span>Also has</span> a white-tipped tail</li>
+            <li><span>Talent</span> becoming a perfect loaf</li>
+          </ul>
+          <button class="boop" type="button" data-cat="Eva">Boop Eva</button>
+        </article>
+      </div>
+      <p class="boop-count" id="boopCount" aria-live="polite"></p>
+    </section>
+
+    <!-- PHOTOS -->
+    <section id="photos" class="panel photos">
+      <div class="section-head">
+        <h2>The Photo Basket</h2>
+        <p>Every frame that went into the timelapse. Tap one to take a closer look.</p>
+      </div>
+
+      <div class="gallery-bar">
+        <span id="photoCount">Fetching photos…</span>
+        <div class="sort" role="group" aria-label="Sort order">
+          <button type="button" data-order="new" class="on">Newest first</button>
+          <button type="button" data-order="old">Oldest first</button>
+        </div>
+      </div>
+
+      <div class="gallery" id="gallery"></div>
+      <div class="gallery-empty" id="galleryEmpty" hidden>
+        <div class="sleepy">🐈‍⬛</div>
+        <p>No photos found in <code>my_lapse/</code> yet. Check back after the next snap!</p>
+      </div>
+      <div class="more-wrap"><button class="btn" id="loadMore" hidden>Show more photos</button></div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Made with 🐾 and a lot of treats · Served from a Raspberry Pi</p>
+  </footer>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo viewer">
+    <button class="lb-close" id="lbClose" aria-label="Close">✕</button>
+    <button class="lb-nav lb-prev" id="lbPrev" aria-label="Previous photo">‹</button>
+    <figure class="lb-stage">
+      <img id="lbImg" alt="">
+      <figcaption>
+        <span id="lbCaption"></span>
+        <span class="lb-pos" id="lbPos"></span>
+      </figcaption>
+    </figure>
+    <button class="lb-nav lb-next" id="lbNext" aria-label="Next photo">›</button>
+    <div class="lb-tools">
+      <button id="lbPlay" type="button">▶ Slideshow</button>
+      <a id="lbOpen" target="_blank" rel="noopener">Full size</a>
+    </div>
+  </div>
+
+  <script src="app.js?v=dev"></script>
+</body>
+</html>
