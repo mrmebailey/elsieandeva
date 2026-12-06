@@ -58,11 +58,26 @@
     missing.hidden = false;
   }
 
-  document.querySelectorAll(".speeds button").forEach((b) => {
+  // Default to slow motion: the raw timelapse runs at 25 photos a second,
+  // far too fast to see anything. defaultPlaybackRate survives video.load()
+  // (which happens whenever the timelapse is rebuilt); playbackRate alone doesn't.
+  function setSpeed(rate) {
+    video.defaultPlaybackRate = rate;
+    video.playbackRate = rate;
+  }
+  const speedBtns = document.querySelectorAll(".speeds button");
+  const startBtn = document.querySelector(".speeds button.on") || speedBtns[0];
+  if (startBtn) setSpeed(parseFloat(startBtn.dataset.speed));
+  speedBtns.forEach((b) => {
     b.addEventListener("click", () => {
-      document.querySelectorAll(".speeds button").forEach((x) => x.classList.toggle("on", x === b));
-      video.playbackRate = parseFloat(b.dataset.speed);
+      speedBtns.forEach((x) => x.classList.toggle("on", x === b));
+      setSpeed(parseFloat(b.dataset.speed));
     });
+  });
+  // Some browsers reset the rate when new media loads; put it back.
+  video.addEventListener("loadedmetadata", () => {
+    const on = document.querySelector(".speeds button.on");
+    if (on) setSpeed(parseFloat(on.dataset.speed));
   });
 
   /* ================= Boops ================= */
@@ -274,7 +289,7 @@
 
   function startShow() {
     lbPlay.textContent = "⏸ Pause";
-    timer = setInterval(() => show(current + 1), 2500);
+    timer = setInterval(() => show(current + 1), 4000);
   }
   function stopShow() {
     clearInterval(timer);
