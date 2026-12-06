@@ -80,6 +80,96 @@
     if (on) setSpeed(parseFloat(on.dataset.speed));
   });
 
+  /* ---------- Player bar: progress, play/pause, full screen ---------- */
+  // Our own bar replaces the browser's controls, which hide while playing.
+  // Times are shown at the chosen speed, so 0.1x shows how long it really takes.
+  const tv = document.querySelector(".tv");
+  const player = document.getElementById("player");
+  const plPlay = document.getElementById("plPlay");
+  const plSeek = document.getElementById("plSeek");
+  const plTime = document.getElementById("plTime");
+  const plFull = document.getElementById("plFull");
+  let seeking = false;
+
+  video.controls = false;
+  player.hidden = false;
+
+  function fmt(sec) {
+    if (!isFinite(sec) || sec < 0) sec = 0;
+    sec = Math.round(sec);
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0");
+  }
+  function drawProgress() {
+    const d = video.duration;
+    const rate = video.playbackRate || 1;
+    const frac = d > 0 ? video.currentTime / d : 0;
+    if (!seeking) plSeek.value = Math.round(frac * 1000);
+    plSeek.style.setProperty("--pct", (plSeek.value / 10) + "%");
+    plTime.textContent = fmt(video.currentTime / rate) + " / " + fmt((d || 0) / rate);
+  }
+  let raf = 0;
+  function tick() { drawProgress(); raf = video.paused ? 0 : requestAnimationFrame(tick); }
+
+  function togglePlay() {
+    if (video.paused || video.ended) video.play().catch(() => {});
+    else video.pause();
+  }
+  plPlay.addEventListener("click", togglePlay);
+  video.addEventListener("click", togglePlay);
+  video.addEventListener("play", () => {
+    tv.classList.add("playing");
+    plPlay.setAttribute("aria-label", "Pause");
+    if (!raf) raf = requestAnimationFrame(tick);
+  });
+  video.addEventListener("pause", () => {
+    tv.classList.remove("playing");
+    plPlay.setAttribute("aria-label", "Play");
+    drawProgress();
+  });
+  ["loadedmetadata", "durationchange", "timeupdate", "ratechange", "seeked", "emptied"]
+    .forEach((ev) => video.addEventListener(ev, drawProgress));
+
+  plSeek.addEventListener("input", () => {
+    seeking = true;
+    if (video.duration > 0) video.currentTime = (plSeek.value / 1000) * video.duration;
+    drawProgress();
+  });
+  plSeek.addEventListener("change", () => { seeking = false; drawProgress(); });
+
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function toggleFull() {
+    if (fsEl()) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } else if (tv.requestFullscreen) {
+      tv.requestFullscreen().catch(() => {});
+    } else if (tv.webkitRequestFullscreen) {
+      tv.webkitRequestFullscreen();
+    } else if (video.webkitEnterFullscreen) {
+      video.webkitEnterFullscreen(); // iPhone: only the video itself can go full screen
+    }
+  }
+  function onFsChange() {
+    const on = fsEl() === tv;
+    tv.classList.toggle("is-full", on);
+    plFull.setAttribute("aria-label", on ? "Exit full screen" : "Full screen");
+  }
+  plFull.addEventListener("click", toggleFull);
+  video.addEventListener("dblclick", toggleFull);
+  document.addEventListener("fullscreenchange", onFsChange);
+  document.addEventListener("webkitfullscreenchange", onFsChange);
+
+  // Keyboard shortcuts when the lightbox isn't open: space/k play, f full screen.
+  document.addEventListener("keydown", (e) => {
+    if (!document.getElementById("lightbox").hidden) return;
+    if (e.target.closest("input, textarea, select, button, a")) return;
+    const r = tv.getBoundingClientRect();
+    const onScreen = r.bottom > 0 && r.top < innerHeight;
+    if (!onScreen && !fsEl()) return;
+    if (e.key === " " || e.key === "k") { e.preventDefault(); togglePlay(); }
+    else if (e.key === "f") toggleFull();
+  });
+
   /* ================= Boops ================= */
   const boops = { Elsie: 0, Eva: 0 };
   const boopCount = document.getElementById("boopCount");

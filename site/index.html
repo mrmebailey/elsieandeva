@@ -88,7 +88,7 @@
       <div class="tv">
         <div class="tv-ears" aria-hidden="true"><i></i><i></i></div>
         <div class="tv-screen">
-          <video id="lapse" controls playsinline preload="metadata" poster="img/elsie-and-eva.jpg">
+          <video id="lapse" controls playsinline muted preload="metadata" poster="img/elsie-and-eva.jpg">
             <source src="my_lapse/timelapse.mp4" type="video/mp4">
             Your browser can't play this video. <a href="my_lapse/timelapse.mp4">Download it instead</a>.
           </video>
@@ -97,6 +97,16 @@
             <p><strong>The timelapse is still napping.</strong><br>
               Once <code>my_lapse/timelapse.mp4</code> exists it'll show up right here.</p>
           </div>
+        </div>
+        <div class="tv-player" id="player" hidden>
+          <button type="button" class="pl-btn" id="plPlay" aria-label="Play">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.5v13l11-6.5z"/><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+          </button>
+          <input type="range" id="plSeek" class="pl-seek" min="0" max="1000" step="1" value="0" aria-label="Timelapse position">
+          <span class="pl-time" id="plTime" aria-live="off">0:00 / 0:00</span>
+          <button type="button" class="pl-btn" id="plFull" aria-label="Full screen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-full" d="M4 9V4h5v2H6v3zm11-5h5v5h-2V6h-3zM6 15v3h3v2H4v-5zm14 0v5h-5v-2h3v-3z"/><path class="i-exit" d="M9 4v5H4V7h3V4zm6 0h2v3h3v2h-5zM4 15h5v5H7v-3H4zm11 0h5v2h-3v3h-2z"/></svg>
+          </button>
         </div>
         <div class="tv-controls">
           <span class="speed-label">Speed</span>

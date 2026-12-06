@@ -177,7 +177,11 @@ def main():
                         im.save(dst, "JPEG", quality=78, optimize=True)
                 entry["thumb"] = "thumbs/" + thumb_name
             except Exception as e:  # half-written photo, etc. - try again next run
-                print(f"skip thumb for {name}: {e}", file=sys.stderr)
+                if os.path.exists(dst):
+                    # e.g. another run (as root) already made it: use that one
+                    entry["thumb"] = "thumbs/" + thumb_name
+                else:
+                    print(f"skip thumb for {name}: {e}", file=sys.stderr)
         photos.append(entry)
 
     out = os.path.join(LAPSE_DIR, "photos.json")
