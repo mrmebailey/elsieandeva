@@ -10,18 +10,21 @@ Run it after new photos are taken, e.g. from cron every 10 minutes:
 Thumbnails need Pillow (sudo apt install python3-pil). Without it the
 script still writes photos.json, and the site shows the full-size photos.
 
-It also deletes blank night photos first. In the dark the camera saves a
-near-black, noisy frame of about 1.65-1.77 MB, while daylight shots are
-2 MB and up, so any .jpg under --min-kb (default 1800 KB) is treated as a
-night blank and removed, along with its thumbnail. The timelapse script
-rebuilds the video from whatever .jpg files remain, and sync-to-argon.sh
-mirrors the deletions to the public site.
+It also deletes dark night photos first. Each .jpg's average brightness
+(0 = black, 255 = white) is measured; anything under --min-brightness
+(default 10) is a dark frame and is removed, along with its thumbnail.
+Night frames measure about 2-4 and dusk/lamp-lit ones 7-9, while photos
+you can actually see something in are 12 and up. Brightness is cached in
+thumbs/brightness.json so each photo is only measured once. Without Pillow
+it falls back to file size: under --min-kb (default 1800 KB) is deleted.
+The timelapse script rebuilds the video from whatever .jpg files remain,
+and sync-to-argon.sh mirrors the deletions to the public site.
 
-    update-gallery.py [LAPSE_DIR] [--min-kb N] [--dry-run] [--keep-night]
+    update-gallery.py [LAPSE_DIR] [--min-brightness N] [--min-kb N]
+                      [--dry-run] [--keep-night]
 
-    --dry-run     list the night photos that would be deleted, delete nothing
-    --keep-night  skip the night clean-up entirely
-    --min-kb 0    same as --keep-night
+    --dry-run     list the dark photos that would be deleted, delete nothing
+    --keep-night  skip the dark-photo clean-up entirely
 """
 import argparse
 import json
@@ -31,8 +34,10 @@ import time
 
 ap = argparse.ArgumentParser(description="Build photos.json and thumbnails; delete blank night photos.")
 ap.add_argument("lapse_dir", nargs="?", default="/var/www/html/my_lapse")
+ap.add_argument("--min-brightness", type=float, default=10,
+                help="photos darker than this average brightness (0-255) get deleted (default 10)")
 ap.add_argument("--min-kb", type=int, default=1800,
-                help="photos smaller than this many KB are night blanks and get deleted (default 1800)")
+                help="without Pillow: photos smaller than this many KB get deleted (default 1800)")
 ap.add_argument("--dry-run", action="store_true", help="show which night photos would be deleted, delete nothing")
 ap.add_argument("--keep-night", action="store_true", help="don't delete night photos")
 ARGS = ap.parse_args()
@@ -47,7 +52,7 @@ THUMB_SIZE = (480, 480)
 EXTS = (".jpg", ".jpeg", ".png", ".webp")
 
 try:
-    from PIL import Image, ImageOps
+    from PIL import Image, ImageOps, ImageStat
 except ImportError:
     Image = None
 
@@ -56,19 +61,38 @@ def frame_key(name):
     return (0, int(stem), "") if stem.isdigit() else (1, 0, name)
 
 
+BRIGHTNESS_CACHE = os.path.join(THUMB_DIR, "brightness.json")
+
+
+def brightness(path):
+    """Average brightness 0-255, decoding the JPEG at 1/8 size for speed."""
+    with Image.open(path) as im:
+        im.draft("L", (im.width // 8, im.height // 8))
+        im = im.convert("L")
+        return ImageStat.Stat(im).mean[0]
+
+
 def delete_night_photos():
-    """Delete .jpg photos below the size threshold (dark night frames)."""
-    if ARGS.keep_night or ARGS.min_kb <= 0:
+    """Delete dark (night) .jpg photos and their thumbnails."""
+    if ARGS.keep_night:
         return
     if os.path.exists(TIMELAPSE_LOCK) and not ARGS.dry_run:
-        print("timelapse is being built, leaving night photos for next run")
+        print("timelapse is being built, leaving dark photos for next run")
         return
-    limit = ARGS.min_kb * 1000
     jpgs = sorted(
         (f for f in os.listdir(LAPSE_DIR)
          if f.lower().endswith((".jpg", ".jpeg")) and os.path.isfile(os.path.join(LAPSE_DIR, f))),
         key=frame_key,
     )
+    cache = {}
+    if Image:
+        try:
+            with open(BRIGHTNESS_CACHE) as f:
+                cache = json.load(f)
+        except (OSError, ValueError):
+            cache = {}
+    new_cache = {}
+
     # Always keep the newest frame: the timelapse script numbers the next
     # photo from it, and it may only just have been taken.
     candidates = jpgs[:-1]
@@ -80,10 +104,30 @@ def delete_night_photos():
             st = os.stat(path)
         except FileNotFoundError:
             continue
-        if st.st_size >= limit or now - st.st_mtime < MIN_AGE_S:
+        if now - st.st_mtime < MIN_AGE_S:
+            continue
+        if Image:
+            key = f"{st.st_mtime:.0f}:{st.st_size}"
+            hit = cache.get(name)
+            if hit and hit.get("key") == key:
+                level = hit["b"]
+            else:
+                try:
+                    level = round(brightness(path), 1)
+                except Exception as e:  # half-written or corrupt - try next run
+                    print(f"can't read {name}: {e}", file=sys.stderr)
+                    continue
+            dark = level < ARGS.min_brightness
+            why = f"brightness {level}"
+            if not dark:
+                new_cache[name] = {"key": key, "b": level}
+        else:
+            dark = ARGS.min_kb > 0 and st.st_size < ARGS.min_kb * 1000
+            why = f"{st.st_size // 1000} KB"
+        if not dark:
             continue
         if ARGS.dry_run:
-            print(f"would delete night photo {name} ({st.st_size // 1000} KB)")
+            print(f"would delete dark photo {name} ({why})")
             removed += 1
             continue
         try:
@@ -94,9 +138,19 @@ def delete_night_photos():
                 os.remove(thumb)
         except OSError as e:
             print(f"couldn't delete {name}: {e}", file=sys.stderr)
+
+    if Image and not ARGS.dry_run:
+        try:
+            os.makedirs(THUMB_DIR, exist_ok=True)
+            tmp = BRIGHTNESS_CACHE + ".tmp"
+            with open(tmp, "w") as f:
+                json.dump(new_cache, f)
+            os.replace(tmp, BRIGHTNESS_CACHE)
+        except OSError as e:
+            print(f"couldn't save brightness cache: {e}", file=sys.stderr)
     if removed:
         verb = "would delete" if ARGS.dry_run else "deleted"
-        print(f"{verb} {removed} night photo{'s' if removed != 1 else ''} under {ARGS.min_kb} KB")
+        print(f"{verb} {removed} dark photo{'s' if removed != 1 else ''}")
 
 
 def main():
